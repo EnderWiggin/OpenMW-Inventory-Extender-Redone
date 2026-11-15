@@ -40,6 +40,14 @@ local ClothingType = Clothing.TYPE
 local ApparatusType = Apparatus.TYPE
 local EQUIPMENT_SLOT = Actor.EQUIPMENT_SLOT
 
+local isRanged = {
+    [WeaponType.MarksmanBow] = true,
+    [WeaponType.MarksmanCrossbow] = true,
+    [WeaponType.MarksmanThrown] = true,
+    [WeaponType.Arrow] = true,
+    [WeaponType.Bolt] = true,
+}
+
 ---@class InventoryExtenderRedone.Helpers
 local Helpers = {}
 
@@ -426,6 +434,9 @@ Helpers.getWeaponDamage = function(item)
     end
 
     local record = item.type.record(item)
+
+    if isRanged[record.type] then return record.chopMaxDamage end
+
     return math.max(record.chopMaxDamage, record.slashMaxDamage, record.thrustMaxDamage)
 end
 
