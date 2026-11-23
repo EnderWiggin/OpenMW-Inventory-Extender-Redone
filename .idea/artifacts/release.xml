@@ -13,12 +13,16 @@
           <element id="directory" name="l10n">
             <element id="dir-copy" path="$PROJECT_DIR$/l10n" />
           </element>
-          <element id="file-copy" path="$PROJECT_DIR$/LICENSE" />
-          <element id="file-copy" path="$PROJECT_DIR$/CREDITS.md" />
-          <element id="file-copy" path="$PROJECT_DIR$/CHANGELOG" />
           <element id="file-copy" path="$PROJECT_DIR$/InventoryExtenderRedone.omwscripts" />
-          <element id="file-copy" path="$PROJECT_DIR$/README.md" />
-          <element id="file-copy" path="$PROJECT_DIR$/API.md" />
+          <element id="directory" name="docs">
+            <element id="directory" name="InventoryExtenderRedone">
+              <element id="file-copy" path="$PROJECT_DIR$/CREDITS.md" />
+              <element id="file-copy" path="$PROJECT_DIR$/README.md" />
+              <element id="file-copy" path="$PROJECT_DIR$/API.md" />
+              <element id="file-copy" path="$PROJECT_DIR$/CHANGELOG" />
+              <element id="file-copy" path="$PROJECT_DIR$/LICENSE" />
+            </element>
+          </element>
         </element>
       </element>
     </root>
