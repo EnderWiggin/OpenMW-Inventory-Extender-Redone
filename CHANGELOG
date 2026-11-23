@@ -1,3 +1,8 @@
+1.2.4 (2026-11-23)
+- fixed Damage column showing wrong value in some cases for ranged weapons (some Starwind blasters)
+- Move All button now respects target inventory's capacity
+- moved all doc files to `docs/InventoryExtenderRedone`
+
 1.2.3 (2026-11-13)
 - select last item in list on update if last item selected was last in list and is now gone
 - scroll restored selection into view
