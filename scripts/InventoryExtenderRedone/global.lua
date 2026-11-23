@@ -348,19 +348,36 @@ local function moveAll(props)
     end
 
     local totalCrimeValue = 0
-    for _, item in ipairs(items) do
+    -- the engine does not refresh a container's encumbrance mid-transfer, so the free-weight budget
+    -- is read once and tracked across the loop rather than re-read per item; the ignore-capacity
+    -- setting makes getFittingAmount return the whole stack regardless of this budget
+    local remaining
+    if Container.objectIsInstance(props.destination) then
+        remaining = Container.getCapacity(props.destination) - Container.getEncumbrance(props.destination)
+    end
+    for i = 1, #items do
+        local item = items[i]
         if Item.isCarriable(item) then
-            if victimInfo then
-                if not helpers.isGold(item) then
-                    props.player:sendEvent('IER_StoleItem', {
-                        recordId = item.recordId,
-                        count = item.count,
-                        victim = victimInfo
-                    })
+            local fit = helpers.getFittingAmount(item, props.destination, item.count, remaining)
+            if fit > 0 then
+                if fit < item.count and not Item.isRestocking(item) then
+                    item = item:split(fit)
                 end
-                totalCrimeValue = totalCrimeValue + (helpers.getItemValue(item) * item.count)
+                if victimInfo then
+                    if not helpers.isGold(item) then
+                        props.player:sendEvent('IER_StoleItem', {
+                            recordId = item.recordId,
+                            count = fit,
+                            victim = victimInfo
+                        })
+                    end
+                    totalCrimeValue = totalCrimeValue + (helpers.getItemValue(item) * fit)
+                end
+                item:moveInto(props.destination)
+                if remaining then
+                    remaining = remaining - item.type.record(item).weight * fit
+                end
             end
-            item:moveInto(props.destination)
         end
     end
 

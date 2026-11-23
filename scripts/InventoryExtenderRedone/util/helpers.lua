@@ -641,18 +641,37 @@ Helpers.getWeaponRangeInFeet = function(item)
     return core.getGMST('fCombatDistance') * reach / unitsPerFoot
 end
 
-Helpers.doesItemFit = function(item, container, count)
+-- how many units of the stack fit into the container's free weight.
+---@param item openmw.Object the stack being moved
+---@param container openmw.Object? the destination; a non-container (e.g. the player) fits everything
+---@param count? number units to measure, defaults to the stack count
+---@param remaining? number free weight to measure against; when nil, read it from the container
+---@return number units that fit, the whole count when capacity is ignored
+Helpers.getFittingAmount = function(item, container, count, remaining)
+    count = count or item.count
+    if not container or not Container.objectIsInstance(container) then
+        return count
+    end
     if configGlobal.gameplay.b_IgnoreChestCapacity
         and not pocket.isPocketSpaceContainer(container) then
-        return true
+        return count
     end
-    if not container or not Container.objectIsInstance(container) then
-        return true
+    if remaining == nil then
+        remaining = Container.getCapacity(container) - Container.getEncumbrance(container)
     end
-    local itemWeight = item.type.record(item).weight * (count or item.count)
-    local contEncumbrance = Container.getEncumbrance(container)
-    local contCapacity = Container.getCapacity(container)
-    return (contEncumbrance + itemWeight) <= contCapacity
+    local unitWeight = item.type.record(item).weight
+    if unitWeight <= 0 then return count end
+    if remaining >= count * unitWeight then return count end
+    return util.clamp(math.floor(remaining / unitWeight), 0, count)
+end
+
+---@param item openmw.Object the stack being moved
+---@param container openmw.Object? the destination; a non-container (e.g. the player) fits everything
+---@param count? number units to measure, defaults to the stack count
+---@return boolean whether the whole count fits
+Helpers.doesItemFit = function(item, container, count)
+    count = count or item.count
+    return Helpers.getFittingAmount(item, container, count) >= count
 end
 
 Helpers.itemDataEquals = function(a, b)

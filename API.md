@@ -650,8 +650,8 @@ What external mods typically interact with:
 IER.VERSION       -- API version (currently 4)
 IER.Constants     -- shared constants: C.Colors, C.Strings (GMST-backed), C.OPT_KEYS,
                     C.ServiceToType, C.BoundItemIDs
-IER.Helpers       -- item inspection helpers: getItem*, isItemEquipped, doesItemFit, isGold,
-                    isStealing, ...
+IER.Helpers       -- item inspection helpers: getItem*, isItemEquipped, doesItemFit, getFittingAmount,
+                    isGold, isStealing, ...
 IER.Roles         -- built-in window roles: Inventory, Trade, Container, Companion
 IER.Modes         -- built-in mode keys: Interface, Container, Pickpocket, Barter, Companion
 ```
