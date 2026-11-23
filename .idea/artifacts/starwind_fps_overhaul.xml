@@ -1,0 +1,18 @@
+<component name="ArtifactManager">
+  <artifact name="starwind_fps_overhaul">
+    <output-path>$PROJECT_DIR$/artifacts/</output-path>
+    <root id="root">
+      <element id="archive" name="ier_starwind_fps_overhaul.zip">
+        <element id="directory" name="ier_starwind_fps_overhaul">
+          <element id="directory" name="scripts">
+            <element id="dir-copy" path="$PROJECT_DIR$/extra/blaster_magazine/scripts" />
+          </element>
+          <element id="directory" name="l10n">
+            <element id="dir-copy" path="$PROJECT_DIR$/extra/blaster_magazine/l10n" />
+          </element>
+          <element id="file-copy" path="$PROJECT_DIR$/extra/blaster_magazine/ier_blaster_magazine.omwscripts" />
+        </element>
+      </element>
+    </root>
+  </artifact>
+</component>
