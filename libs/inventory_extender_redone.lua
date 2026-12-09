@@ -116,6 +116,8 @@
 ---@field itemRecord {id:string, name:string, icon:string, isKey:boolean?, enchant:string?}
 ---@field getCount fun():number
 ---@field getNonDraggedCount fun():number
+---@field isVirtual boolean? true on a merged merchant stack: there is no live object per unit, item is stacks[1] and getCount() returns totalCount
+---@field virtualStacks openmw.Object[]? the stacks a virtual row merges, only present with isVirtual
 ---@field StealChance number|fun():number pickpocket-only column: the steal-success chance for the stack
 ---@field sortCache table?
 ---@field SearchText string? lower-cased haystack for the search filter; the filter computes it lazily, a row data modifier may own the field to widen what search matches
