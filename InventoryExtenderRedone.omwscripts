@@ -8,6 +8,9 @@ CUSTOM: scripts/InventoryExtenderRedone/autoEquip.lua
 CONTAINER: scripts/InventoryExtenderRedone/container.lua
 ARMOR, BOOK, CLOTHING, INGREDIENT, LIGHT, MISC_ITEM, POTION, WEAPON, APPARATUS, LOCKPICK, PROBE, REPAIR: scripts/InventoryExtenderRedone/item.lua
 
+# Interop handlers for third-party mods: they only react to that mod's events, so they stay inert while it is not installed
+GLOBAL: scripts/InventoryExtenderRedone/interop/held_light_boost/global.lua
+
 # These files intentionally map onto base Inventory Extender - they are used to import saved data, so mid-playthrough update is smooth
 PLAYER: scripts/InventoryExtender/api.lua
 GLOBAL: scripts/InventoryExtender/global.lua
