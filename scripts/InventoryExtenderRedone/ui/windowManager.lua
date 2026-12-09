@@ -155,6 +155,17 @@ function WindowManager:closeMode(key, arg)
 end
 
 function WindowManager:update()
+    -- a third-party mod can have removed the object a drag is holding (its lifecycle ran on
+    -- the unequip that started the drag): cancel the drag so the cursor icon and the drop
+    -- target stop naming a dead handle. IER's own moves re-point the drag through
+    -- IER_SetDraggingObject before they queue this refresh, so a live drag never trips this.
+    local drag = self.ctx.dragAndDrop
+    local dragged = drag.draggingObject
+    if dragged and (not dragged:isValid() or (dragged.count or 0) <= 0) then
+        L.debug('update: dragged object went away, cancelling drag', dragged.id)
+        drag:stopDrag(nil)
+    end
+
     for i = 1, #RoleRegistry.order do
         local windowId = getWindowId(RoleRegistry.order[i])
         local handler = Manager.getHandler(windowId) --[[@as IER.Inventory]]

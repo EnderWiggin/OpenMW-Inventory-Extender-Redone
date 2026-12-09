@@ -287,8 +287,12 @@ end
 function DragAndDrop:stopDrag(target)
     L.info('stopDrag', self.draggingObject and self.draggingObject.id, target and target.id)
     if target and self.draggingObject then
-        if not self:transferInto(self.draggingObject, target) then
-            return false
+        -- another mod can have removed the dragged object mid-drag (its lifecycle ran on
+        -- the unequip the drag started): finish the drag instead of moving a dead handle
+        if self.draggingObject:isValid() and self.draggingObject.count > 0 then
+            if not self:transferInto(self.draggingObject, target) then
+                return false
+            end
         end
     end
     self.draggingObject = nil

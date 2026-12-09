@@ -282,7 +282,12 @@ local function moveInto(props)
         end
     end
 
-    obj:moveInto(destination)
+    -- an item already sitting in the destination container needs no transfer: moving it
+    -- there would replace the stack with a copy and zero the handle the drag and other
+    -- mods hold (vanilla's DragAndDrop::drop does the same)
+    if obj.parentContainer ~= destination then
+        obj:moveInto(destination)
+    end
 
     if props.dragStart and helpers.isGold(obj) then
         local foundGold = destinationInv:find('gold_001')

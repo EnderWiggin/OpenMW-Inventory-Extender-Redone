@@ -1344,6 +1344,13 @@ function Inventory:onRowUse(row)
         return false
     end
 
+    -- a third-party mod can have emptied or removed the object this row names; using it
+    -- would act on a dead stack. Refresh so the next press reads live rows.
+    if not row.isVirtual and (not row.item:isValid() or (row.item.count or 0) <= 0) then
+        I.InventoryExtenderRedone.update()
+        return false
+    end
+
     if Player.hasEquipped(omwself, row.item) then
         local equipment = Player.getEquipment(omwself) --[[@as openmw.types.EquipmentTable]]
         for slot, equippedItem in pairs(equipment) do
@@ -1576,6 +1583,10 @@ function Inventory:createData()
                 return itemStack.count
             end
         end
+
+        -- the store hands back stacks a script just emptied; a row over one would be
+        -- selectable but name an object that is no longer there
+        if (getItemCount() or 0) < 1 then return nil end
 
         local baseTip = {
             object = itemStack,
