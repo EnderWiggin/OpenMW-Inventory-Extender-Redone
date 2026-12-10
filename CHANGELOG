@@ -1,3 +1,6 @@
+1.2.5 (2026-12-10)
+- added interop with Boost Held Light mod - fixes several issues with unequipping lights when that mod is installed
+
 1.2.4 (2026-11-23)
 - fixed Damage column showing wrong value in some cases for ranged weapons (some Starwind blasters)
 - Move All button now respects target inventory's capacity
