@@ -569,6 +569,45 @@ chance and bypass the chain.
 **Deliberately powerful:** a handler can force-accept any offer. Use it for tweaks, not as a gate
 other mods must respect.
 
+### Disposition handler — `IER.Barter.registerDispositionHandler`
+
+```lua
+---@param id string
+---@param handler fun(change): boolean?
+IER.Barter.registerDispositionHandler(id, handler)
+```
+
+Consulted when an offer is committed against an NPC merchant — by both the Offer button and
+`Barter.offerBarter` — **after the acceptance roll**, before the offer transfers. `change` is a
+single table describing the disposition change about to be applied: `npc` (the merchant that
+priced the offer), `accepted` (whether the offer passed the haggle roll), `playerOffer` (the
+signed offer balance, negative = spending), `merchantOffer` (the merchant's offer amount for the
+queue) and `amount` (the running disposition delta — `iBarterSuccessDisposition` when accepted,
+`iBarterFailDisposition` when refused).
+
+Handlers run in **reverse order of registration**, like OpenMW event handlers: the most recently
+registered runs first, and one returning `false` cuts the rest of the chain and skips IER's own
+disposition change. Mutating `change.amount` re-scales what IER's own handler applies — a mod
+rescales or vetoes the vanilla delta, it does not have to re-implement the application. Mods that
+previously caught the `IER_ModDisposition` global event should migrate to this chain and drop the
+event handler, or disposition applies twice.
+
+**Conversation-scoped application.** IER's own change is a write to the merchant's base
+disposition queued as a global event after the chain runs, so no disposition write is observable
+at handler call time. The `Barter disposition changes are permanent` setting then decides where
+the delta ends up:
+
+- **checked** (default, vanilla Morrowind behavior): the write is the change, and it stays in the
+  merchant's base for good.
+- **unchecked**: a change made while the player is in a conversation with that merchant is
+  reverted when the conversation ends, and a change made outside any conversation is not applied
+  at all — there is no conversation end to revert it at. Reverting also repairs persuasion: the
+  engine re-anchors its conversation bookkeeping to the base disposition whenever anything writes
+  it, which would otherwise bake a persuasion bonus into the merchant permanently.
+
+A mod that applies its own disposition through the chain keeps its own write: IER reverts only
+its own `change.amount`.
+
 ## Windows and context
 
 ```lua

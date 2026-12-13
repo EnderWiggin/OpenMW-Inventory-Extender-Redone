@@ -15,6 +15,7 @@ local windowManager = require('scripts.InventoryExtenderRedone.ui.windowManager'
 local modeApi = require('scripts.InventoryExtenderRedone.toolkit.mode')
 local barterUtils = require('scripts.InventoryExtenderRedone.util.barter')
 local pickpocketUtils = require('scripts.InventoryExtenderRedone.util.pickpocket')
+local disposition = require('scripts.InventoryExtenderRedone.util.disposition')
 local L = require('scripts.InventoryExtenderRedone.util.logger').get 'API'
 
 local Player = types.Player
@@ -372,6 +373,24 @@ function Barter.registerPriceOverride(id, handler)
     table.insert(windowManager.ctx.overrides.price, { id = id, handler = handler })
 end
 
+--- Register a disposition handler, consulted when an offer is committed against an NPC
+--- merchant, right after the haggle roll. Handlers run in reverse order of registration;
+--- one returning false cuts the rest of the chain and skips IER's own disposition change.
+--- change names the merchant (npc), whether the offer was accepted, the signed player offer
+--- and the merchant offer amounts, and the running disposition amount that IER's own
+--- handler applies; mutating change.amount re-scales what the built-in applies.
+--- @param id string A unique identifier for the handler
+--- @param handler fun(change:InventoryExtenderRedone.DispositionChange):boolean? The handler function
+function Barter.registerDispositionHandler(id, handler)
+    for _, existingHandler in ipairs(windowManager.ctx.handlers.disposition) do
+        if existingHandler.id:lower() == id:lower() then
+            existingHandler.handler = handler
+            return
+        end
+    end
+    table.insert(windowManager.ctx.handlers.disposition, { id = id, handler = handler })
+end
+
 --- Pickpocket API: pickpocket-related methods, grouped so the interface root stays about
 --- windows, modes and categories. Consumed as IER.Pickpocket.<name>.
 --- Visibility has no method here: which items an NPC's pockets show is the Pickpocket mode's
@@ -649,8 +668,14 @@ local eventHandlers = {
     UiModeChanged = function(data)
         L.info('UiModeChanged', data.oldMode, data.newMode)
         windowManager:onUiModeChanged(data.oldMode, data.newMode, data.arg)
+        disposition.onUiModeChanged(windowManager.ctx, data.oldMode, data.newMode, data.arg)
         core.sendGlobalEvent('IER_UIModeChanged',
             { actor = self, oldMode = data.oldMode, newMode = data.newMode, arg = data.arg })
+    end,
+    DialogueResponse = function(data)
+        if data.type == 'persuasion' then
+            disposition.notePersuasion(windowManager.ctx, data.actor)
+        end
     end,
     IER_StoleItem = function(props)
         local id = props.victim.recordId or props.victim.factionId

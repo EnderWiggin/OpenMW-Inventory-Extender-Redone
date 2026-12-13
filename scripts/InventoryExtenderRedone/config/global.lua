@@ -7,6 +7,7 @@ local D = require('scripts.InventoryExtenderRedone.config.defaults')
 ---@field b_SoulGemValueRebalance boolean
 ---@field b_IgnoreChestCapacity boolean
 ---@field b_CapOfferToMerchantGold boolean
+---@field b_BarterDispositionChangesPermanent boolean
 
 ---@class IER.Config.Global
 ---@field gameplay IER.Config.Global.Gameplay

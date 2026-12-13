@@ -10,6 +10,7 @@ local I = require('openmw.interfaces')
 local constants = require('scripts.InventoryExtenderRedone.util.constants')
 local helpers = require('scripts.InventoryExtenderRedone.util.helpers')
 local configGlobal = require('scripts.InventoryExtenderRedone.config.global')
+local disposition = require('scripts.InventoryExtenderRedone.util.disposition')
 local L = require('scripts.InventoryExtenderRedone.util.logger').get 'Barter'
 
 local Weapon = types.Weapon
@@ -380,6 +381,25 @@ local function clearBarterOffer(ctx)
     state.currentBalance = 0
 end
 
+--- Disposition handler chain (ctx.handlers.disposition): consulted when an offer is committed
+--- against an NPC merchant, after the acceptance roll. Handlers run in reverse order of
+--- registration, like OpenMW event handlers; one returning false cuts the rest of the chain
+--- and skips IER's own disposition change. Handlers may mutate change.amount to re-scale
+--- what IER's own handler applies. That write is queued as a global-context event after the
+--- chain runs, so no disposition write is observable at call time.
+---@param ctx InventoryExtenderRedone.Context
+---@param change InventoryExtenderRedone.DispositionChange
+---@return boolean applied true when no handler vetoed, so IER's own disposition change still runs
+local function applyDispositionHandlers(ctx, change)
+    local handlers = ctx.handlers.disposition
+    for i = #handlers, 1, -1 do
+        if handlers[i].handler(change) == false then
+            return false
+        end
+    end
+    return true
+end
+
 --- The whole Offer sequence, shared by the Trade window's Offer button and Barter.offerBarter.
 --- The merchant is the descriptor's pricing or the last-known Trade
 --- merchant, the same actor updateOffer priced the queue against.
@@ -438,13 +458,29 @@ local function completeOffer(ctx, opts)
 
     local offerAccepted, skillGain = haggle(pricing, state.currentBalance, state.currentMerchantOffer, ctx)
     if NPC.objectIsInstance(pricing) then
-        core.sendGlobalEvent('IER_ModDisposition', {
-            target = pricing,
-            player = self,
+        ---@type InventoryExtenderRedone.DispositionChange
+        local change = {
+            npc = pricing,
+            accepted = offerAccepted,
+            playerOffer = state.currentBalance,
+            merchantOffer = state.currentMerchantOffer,
             amount = offerAccepted
                 and core.getGMST('iBarterSuccessDisposition')
                 or core.getGMST('iBarterFailDisposition'),
-        })
+        }
+        if applyDispositionHandlers(ctx, change) then
+            -- a temporary change outside a conversation has no conversation end to revert it at,
+            -- so it is not applied at all
+            if configGlobal.gameplay.b_BarterDispositionChangesPermanent
+                or disposition.inConversation(ctx, pricing) then
+                disposition.noteOfferApplied(ctx, pricing, change.amount)
+                core.sendGlobalEvent('IER_ModDisposition', {
+                    target = pricing,
+                    player = self,
+                    amount = change.amount,
+                })
+            end
+        end
     end
 
     if not offerAccepted then

@@ -124,6 +124,9 @@ IgnoreChestCapacityDesc: |-
 CapOfferToMerchantGold: Cap offer at merchant's gold
 CapOfferToMerchantGoldDesc: |-
   Cap auto offer amount at merchant's available gold, if available gold is above 0.
+BarterDispositionChangesPermanent: Barter disposition changes are permanent
+BarterDispositionChangesPermanentDesc: |-
+  Apply disposition changes from barter transactions to the merchant permanently. When unchecked, the change lives only in the current conversation with the merchant: its offers and prices see the new disposition, and the original value is restored when the conversation ends. Barter started outside a conversation does not change disposition at all.
 
 # Column
 Column_Name: Name

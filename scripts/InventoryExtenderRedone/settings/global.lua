@@ -31,5 +31,12 @@ I.Settings.registerGroup {
             description = 'CapOfferToMerchantGoldDesc',
             default = false,
         },
+        {
+            key = 'b_BarterDispositionChangesPermanent',
+            renderer = 'checkbox',
+            name = 'BarterDispositionChangesPermanent',
+            description = 'BarterDispositionChangesPermanentDesc',
+            default = true,
+        },
     },
 }

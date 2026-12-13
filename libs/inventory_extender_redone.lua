@@ -61,6 +61,7 @@
 ---@field companionProfit table<string,number> actorId -> profit (saved)
 ---@field pickpocket InventoryExtenderRedone.PickpocketSession? current pickpocket session or nil
 ---@field containerVariables table<string,any> vanilla-parity ownership globals
+---@field conversationDisposition InventoryExtenderRedone.ConversationDisposition? the tracked conversation with one NPC, nil when the Dialogue mode is not open
 ---@field axis {LT:boolean, RT: boolean}
 ---@field isConsoleOpen boolean
 ---@field cursorAttachedIcon openmw.ui.Element? icon attached to the cursor while dragging
@@ -316,6 +317,7 @@
 ---@field onRowPickup InventoryExtenderRedone.RowHandlerEntry[] handlers run by Inventory:onRowPickup (pick-up action)
 ---@field onRowDrop InventoryExtenderRedone.RowDropHandlerEntry[] handlers run by Inventory:onRowDrop (drop the dragged item, before the drag is ended)
 ---@field onPickpocketTransfer InventoryExtenderRedone.PickpocketTransferHandlerEntry[] notification handlers run by the IER_PickpocketTransfer event after a pickpocket move lands
+---@field disposition InventoryExtenderRedone.DispositionHandlerEntry[] disposition handlers run after the acceptance roll of a committed offer, in reverse registration order
 
 ---@class InventoryExtenderRedone.RowHandlerEntry
 ---@field id string
@@ -368,6 +370,30 @@
 ---@alias InventoryExtenderRedone.PriceOverride fun(npc:openmw.Object, item:openmw.Object, count:number, buying:boolean, price:number):price:number? buying is the barter direction (true = player buying from npc, false = player selling); price is the final per-item contribution magnitude (after the 0.75 cap and NPC min/max rule); a returned price replaces the running value, clamped to [0,infinity) by the chain, 0 = free item
 
 
+---@class InventoryExtenderRedone.DispositionChange the disposition change of one committed offer, passed to every disposition handler; handlers may mutate amount
+---@field npc openmw.Object the merchant that priced the offer
+---@field accepted boolean whether the offer passed the haggle roll
+---@field playerOffer number the signed offer balance from the player's side (negative = spending)
+---@field merchantOffer number the merchant's offer amount for the queue
+---@field amount number the running disposition delta (iBarterSuccessDisposition/iBarterFailDisposition); IER's own handler applies the final value
+
+---@alias InventoryExtenderRedone.DispositionHandler fun(change:InventoryExtenderRedone.DispositionChange):boolean? returning false cuts the rest of the chain and skips IER's own disposition change
+
+---@class InventoryExtenderRedone.DispositionHandlerEntry
+---@field id string
+---@field handler InventoryExtenderRedone.DispositionHandler
+
+
+---@class InventoryExtenderRedone.ConversationDisposition runtime record of the open Dialogue mode conversation, nil when none is active; what IER reverts when the conversation ends
+---@field npc openmw.Object the conversation actor
+---@field expected number IER's model of the NPC's base disposition: start value plus applied barter deltas plus observed persuasion deltas
+---@field tempBaked number persuasion temporaries the engine absorbed into its original value because a barter write desynced base - these survive its goodbye write and must be reverted
+---@field temp number persuasion temporaries written since the last barter write - the engine's goodbye write already discards these, unless the conversation ends with a write still pending
+---@field pendingBake boolean a barter write happened after the last re-anchor, so the next one (a persuade, or the goodbye write) absorbs temp
+---@field applied number IER's own barter disposition deltas applied during the conversation
+---@field writes number committed offers that wrote disposition; the guard - an accepted and a refused offer net to zero but both desynced base
+
+
 ---@class InventoryExtenderRedone.Barter
 ---@field getSellRow fun(item:openmw.Object):InventoryExtenderRedone.RowData? the visible, enabled, not-yet-offered (isBartered false) row for item in the open Inventory window while its handler.mode snapshot is Barter; nil means "not tradeable right now": no window in Barter mode, filtered out of handler.table.filteredItems, or row.isDisabled(). Match is row.item.id == item.id or row.itemRecord.id == item.recordId (record fallback covers merged virtual merchant stacks)
 ---@field getBuyRow fun(item:openmw.Object):InventoryExtenderRedone.RowData? same query in the open Trade window while its handler.mode snapshot is Barter (the merchant side); the two sides are the two Barter role windows, requested directly by role
@@ -386,6 +412,7 @@
 ---@field offerBarter fun(opts:table?):boolean, skillGain:number? commit the current offer queue through the same sequence the Trade window's Offer button runs (empty check, gold caps, stolen interruption, haggle through the override chain, disposition, finalize, gold sound); prices against the partner descriptor's pricing or ctx.windowArgs.Trade, refuses with a warning when no merchant is known; opts.closeWindow defaults true (Barter UI mode removal), false clears the queues in place instead; state.success is set in both cases
 ---@field registerHaggleOverride fun(id:string, handler:InventoryExtenderRedone.HaggleOverride) register a haggle modifier consulted before the acceptance dice roll, by both the Offer button and Barter.offerBarter; handlers run in registration order, each non-nil return replaces the running chance and/or skillGain for its own field (stacking, last registered wins per field); returned chance clamped to [0,100] - 100 guarantees acceptance, 0 refusal; deliberately powerful, a mod can force-accept any offer
 ---@field registerPriceOverride fun(id:string, handler:InventoryExtenderRedone.PriceOverride) register a repricing modifier consulted inside itemOffer, so the queue (updateOffer), the prediction exports and the committed gold (finalizeBarter) all see the same repriced value; handlers receive the barter direction (buying = player buying from npc) so they can price sell vs buy differently; registration order, each non-nil return replaces the running per-item magnitude (modifiers compose, last registered wins); returned price clamped to [0,infinity) - 0 = free item
+---@field registerDispositionHandler fun(id:string, handler:InventoryExtenderRedone.DispositionHandler) register a disposition handler consulted by both the Offer button and Barter.offerBarter after the acceptance roll, when the priced merchant is an NPC; handlers run in reverse registration order, one returning false cuts the rest of the chain and skips IER's own disposition change (which applies the final change.amount through the IER_ModDisposition event)
 
 ---@class InventoryExtenderRedone.BarterState
 ---@field selling table<string,InventoryExtenderRedone.BarterEntry?> keyed by item.id

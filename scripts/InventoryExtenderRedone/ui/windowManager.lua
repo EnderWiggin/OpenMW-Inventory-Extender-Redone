@@ -41,6 +41,7 @@ WindowManager.ctx = {
         onRowPickup = {},
         onRowDrop = {},
         onPickpocketTransfer = {},
+        disposition = {},
     },
     modifiers = {
         data = {},
@@ -66,6 +67,8 @@ WindowManager.ctx = {
     companionProfit = {},
     pickpocket = nil,
     containerVariables = {},
+    -- the one conversation the Dialogue mode has open, and what to revert when it ends
+    conversationDisposition = nil,
 }
 
 ---@param role InventoryExtenderRedone.Role
