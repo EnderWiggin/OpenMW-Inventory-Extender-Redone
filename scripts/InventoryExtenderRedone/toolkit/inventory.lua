@@ -735,8 +735,8 @@ function Inventory:onOpened(wnd, data, saved)
         if row.showAsEnchanted() and shouldShowEnchantedNameIcon() then
             layouts[#layouts + 1] = makeBadge('enchanted', iconPack.getPath('item/enchanted.dds'),
                 constants.Colors.BAR_MAGIC, sz, #layouts)
-            if not was['stolen'] then changed = true end
-            was['stolen'] = nil
+            if not was['enchanted'] then changed = true end
+            was['enchanted'] = nil
         end
 
         local custom = ctx.modifiers.badge
