@@ -648,32 +648,13 @@ function Inventory:onOpened(wnd, data, saved)
         end
     )
 
-    local function getItemBadgeState(row)
-        local favorite = isFavorited(row.item)
-        local stolen = false
-        local restock = false
-
-        if configPlayer.tweaks.b_StolenIndicator then
-            if self.role == 'Inventory' and ctx.stolenItems then
-                stolen = ctx.stolenItems[row.item.recordId] ~= nil
-            elseif self.role == 'Container' then
-                if ctx.pickpocket and ctx.pickpocket.active then
-                    stolen = true
-                elseif Container.objectIsInstance(self.target) then
-                    stolen = helpers.isStealing(omwself, self.target.owner, self.target.globalVariable)
-                end
-            end
-        end
-
-        if configPlayer.tweaks.b_RestockingIndicator then
-            restock = Item.isRestocking(row.item)
-        end
-
-        return {
-            favorite = favorite,
-            stolen = stolen,
-            restock = restock,
-        }
+    -- built-in badge state comes from the row's isFavorite/isStolen/isRestocking fields:
+    -- a plain value or a function, a row data modifier may override them
+    local function badgeValue(row, key)
+        local value = row[key]
+        if value == nil then return false end
+        if type(value) == 'function' then value = value() end
+        return value == true
     end
 
     ---@param name string
@@ -701,7 +682,6 @@ function Inventory:onOpened(wnd, data, saved)
     ---@param existing openmw.ui.Content?
     ---@return openmw.ui.Layout[] badges, boolean changed
     local function getBadgeLayouts(row, sz, existing)
-        local badges = getItemBadgeState(row)
         local layouts = {}
         local changed = not existing
         local was = {}
@@ -711,21 +691,21 @@ function Inventory:onOpened(wnd, data, saved)
             end
         end
 
-        if badges.favorite then
+        if badgeValue(row, 'isFavorite') then
             layouts[#layouts + 1] = makeBadge('favorite', iconPack.getPath('item/favorited.dds'),
                 constants.Colors.GOLD, sz, #layouts)
             if not was['favorite'] then changed = true end
             was['favorite'] = nil
         end
 
-        if badges.stolen then
+        if badgeValue(row, 'isStolen') then
             layouts[#layouts + 1] = makeBadge('stolen', iconPack.getPath('item/stolen.dds'),
                 constants.Colors.DAMAGED, sz, #layouts)
             if not was['stolen'] then changed = true end
             was['stolen'] = nil
         end
 
-        if badges.restock then
+        if badgeValue(row, 'isRestocking') then
             layouts[#layouts + 1] = makeBadge('restock', iconPack.getPath('item/restock.dds'),
                 constants.Colors.DAMAGED, sz, #layouts)
             if not was['restock'] then changed = true end
@@ -861,7 +841,6 @@ function Inventory:onOpened(wnd, data, saved)
         columns = self.columns --[[@as UIToolkit.SortedList.Column[] ]],
         defaultColumn = 'Icon',
         showGrid = getItemViewMode() == 'ItemViewMode_Grid',
-        getBadges = getItemBadgeState,
         horizontalGrid = configPlayer.window.b_HorizontalGrid,
         size = v2(inner.x, inner.y - topBarHeight - infoHeight - 4),
         rowHeight = rowHeight,
@@ -1542,6 +1521,18 @@ function Inventory:createData()
     local ctx = self.ctx
     local modifiers = ctx.modifiers.data
 
+    -- badge fields are read per render pass; rows are rebuilt on every refresh, so a row
+    -- computes each of them at most once per refresh
+    local function memoize(fn)
+        local done, value = false, nil
+        return function()
+            if not done then
+                value, done = fn(), true
+            end
+            return value
+        end
+    end
+
     ---@type fun(...):boolean
     local rowIsDisabled
     local observer = omwself --[[@as openmw.Object]]
@@ -1666,6 +1657,25 @@ function Inventory:createData()
                 if not rowIsDisabled then return false end
                 return rowIsDisabled(rowData, self, ctx) == true
             end,
+            -- built-in badge state lives on the row; a row data modifier may override these
+            isFavorite = memoize(function()
+                return self:isFavorite(rowData.item)
+            end),
+            isStolen = memoize(function()
+                if not configPlayer.tweaks.b_StolenIndicator then return false end
+                if self.role == 'Inventory' then
+                    return I.InventoryExtenderRedone.isStolen(rowData.item)
+                elseif self.role == 'Container' then
+                    if ctx.pickpocket and ctx.pickpocket.active then return true end
+                    if Container.objectIsInstance(self.target) then
+                        return helpers.isStealing(omwself, self.target.owner, self.target.globalVariable)
+                    end
+                end
+                return false
+            end),
+            isRestocking = memoize(function()
+                return configPlayer.tweaks.b_RestockingIndicator and Item.isRestocking(rowData.item)
+            end),
         }
 
         --[[ uncomment to have bartered items look active

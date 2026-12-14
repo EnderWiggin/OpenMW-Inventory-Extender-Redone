@@ -648,6 +648,17 @@ function API.isFavorite(itemOrId)
     return ctx.favoriteItems[id] == true
 end
 
+--- Whether any copies of this record are tracked as stolen in the ledger.
+--- The string form is the recordId, which the engine already keeps lower-cased.
+---@param itemOrRecordId string|openmw.Object
+---@return boolean
+function API.isStolen(itemOrRecordId)
+    if not itemOrRecordId then return false end
+    local recordId = type(itemOrRecordId) == 'string' and itemOrRecordId or itemOrRecordId.recordId
+    local ledger = windowManager.ctx.stolenItems
+    return ledger ~= nil and ledger[recordId] ~= nil
+end
+
 ---@param corpse openmw.Object
 function API.disposeCorpse(corpse)
     if not Actor.objectIsInstance(corpse) or not Actor.isDead(corpse) then

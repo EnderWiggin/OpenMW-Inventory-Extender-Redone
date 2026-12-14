@@ -23,8 +23,16 @@ local ICON_SZ = SZ - 10
 
 ---@class InventoryExtenderRedone.GridIcon: UIToolkit.GridItem.Base
 ---@field new fun(self:InventoryExtenderRedone.GridIcon):InventoryExtenderRedone.GridIcon
----@field getBadges fun(row:InventoryExtenderRedone.RowData):table
 local GridIcon = Class(GridItemBase)
+
+-- built-in badge state comes from the row's isFavorite/isStolen/isRestocking fields:
+-- a plain value or a function, a row data modifier may override them
+local function badgeValue(row, key)
+    local value = row[key]
+    if value == nil then return false end
+    if type(value) == 'function' then value = value() end
+    return value == true
+end
 
 function GridIcon:getItemSize()
     if not self.size then
@@ -186,7 +194,6 @@ end
 ---@param existing openmw.ui.Content?
 ---@return openmw.ui.Layout[] badges, boolean changed
 function GridIcon:getBadgeLayouts(data, existing)
-    local badges = self.getBadges(data)
     local layouts = {}
     local changed = not existing
     local n = 3
@@ -198,21 +205,21 @@ function GridIcon:getBadgeLayouts(data, existing)
         end
     end
 
-    if badges.favorite then
+    if badgeValue(data, 'isFavorite') then
         layouts[#layouts + 1] = makeBadge('favorite', iconPack.getPath('item/favorited.dds'), constants.Colors.GOLD,
             #layouts, n)
         if not was['favorite'] then changed = true end
         was['favorite'] = nil
     end
 
-    if badges.stolen then
+    if badgeValue(data, 'isStolen') then
         layouts[#layouts + 1] = makeBadge('stolen', iconPack.getPath('item/stolen.dds'), constants.Colors.DAMAGED,
             #layouts, n)
         if not was['stolen'] then changed = true end
         was['stolen'] = nil
     end
 
-    if badges.restock then
+    if badgeValue(data, 'isRestocking') then
         layouts[#layouts + 1] = makeBadge('restock', iconPack.getPath('item/restock.dds'), constants.Colors.CYAN,
             #layouts, n)
         if not was['restock'] then changed = true end

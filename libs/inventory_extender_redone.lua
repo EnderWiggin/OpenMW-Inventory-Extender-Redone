@@ -26,6 +26,7 @@
 ---@field registerCategory fun(category:InventoryExtenderRedone.Category)
 ---@field unregisterCategory fun(key:string)
 ---@field isFavorite fun(itemOrId:string|openmw.Object):boolean
+---@field isStolen fun(itemOrRecordId:string|openmw.Object):boolean true when the stolen ledger has any victim entry for this record; the string form is the recordId (already lower-cased)
 ---@field disposeCorpse fun(corpse:openmw.Object):boolean takes all items from a corpse and disposes of it if possible
 ---@field registerEquippedOverride fun(id:string, handler:fun(item:openmw.Object, actor:openmw.Object):boolean?) called in reverse registration order until one returns non-nil
 ---@field registerRowDataModifier fun(id:string, handler:InventoryExtenderRedone.RowDataModifier)
@@ -117,6 +118,9 @@
 ---@field itemRecord {id:string, name:string, icon:string, isKey:boolean?, enchant:string?}
 ---@field getCount fun():number
 ---@field getNonDraggedCount fun():number
+---@field isFavorite boolean|fun():boolean built-in favorite badge; the default reads the favorite ledger, a row data modifier may override it
+---@field isStolen boolean|fun():boolean built-in stolen badge; the default reads the stolen ledger (and the pickpocket session for a Container window), a row data modifier may override it
+---@field isRestocking boolean|fun():boolean built-in restock badge; the default reads the restocking flag, a row data modifier may override it
 ---@field isVirtual boolean? true on a merged merchant stack: there is no live object per unit, item is stacks[1] and getCount() returns totalCount
 ---@field virtualStacks openmw.Object[]? the stacks a virtual row merges, only present with isVirtual
 ---@field StealChance number|fun():number pickpocket-only column: the steal-success chance for the stack
@@ -134,7 +138,6 @@
 ---@class InventoryExtenderRedone.ItemTableOpts: UIToolkit.SortedListOpts
 ---@field showGrid boolean?
 ---@field horizontalGrid boolean?
----@field getBadges fun(row:InventoryExtenderRedone.RowData):table
 
 
 ---@class InventoryExtenderRedone.ItemStackModalOpts
