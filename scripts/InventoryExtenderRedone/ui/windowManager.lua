@@ -40,6 +40,7 @@ WindowManager.ctx = {
         onRowUse = {},
         onRowPickup = {},
         onRowDrop = {},
+        onTransfer = {},
         onPickpocketTransfer = {},
         disposition = {},
     },

@@ -216,6 +216,18 @@ C.COMPARISON_OPTS = {
     Always = 'ConfigCompareItemsMode_Always',
 }
 
+-- which path moved an item, reported to the transfer handlers
+C.TRANSFER_VIA = {
+    Drag = 'drag',
+    Transfer = 'transfer',
+    Use = 'use',
+    Drop = 'drop',
+    TakeAll = 'takeAll',
+    Sold = 'sold',
+    Bought = 'bought',
+    Consume = 'consume',
+}
+
 local boundItemGMSTs = {
     "sMagicBoundDaggerID",
     "sMagicBoundLongswordID",

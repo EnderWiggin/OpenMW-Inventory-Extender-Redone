@@ -635,6 +635,26 @@ function API.registerRowBadge(id, provider)
     table.insert(badges, { id = id, provider = provider })
 end
 
+--- Register a function notified after an item transfer lands: a move into a container or
+--- actor, a world drop, a take-all, a committed barter offer, or a consumption.
+--- Fires after the units landed and after IER's own stolen-item bookkeeping, before the window
+--- refresh; a handler that changes item state batches its writes and calls IER.update() once.
+--- The payload names both actors, the resulting handle and how many units moved, says which
+--- path moved them (via) and sets pickpocket when the move belonged to a pickpocket session.
+--- Notification only: the return value is ignored, nothing can veto the move; handlers run in
+--- reverse registration order.
+--- @param id string A unique identifier for the handler
+--- @param handler InventoryExtenderRedone.TransferHandler The handler function
+function API.registerTransferHandler(id, handler)
+    for _, existingHandler in ipairs(windowManager.ctx.handlers.onTransfer) do
+        if existingHandler.id:lower() == id:lower() then
+            existingHandler.handler = handler
+            return
+        end
+    end
+    table.insert(windowManager.ctx.handlers.onTransfer, { id = id, handler = handler })
+end
+
 ---@param itemOrId string|openmw.Object
 function API.isFavorite(itemOrId)
     if not itemOrId then return false end
@@ -734,6 +754,13 @@ local eventHandlers = {
             useType = I.SkillProgression.SKILL_USE_TYPES.Sneak_PickPocket
         })
     end,
+    IER_ItemTransfer = function(props)
+        L.debug('IER_ItemTransfer', props.recordId, props.count, props.via)
+        local handlers = windowManager.ctx.handlers.onTransfer
+        for i = #handlers, 1, -1 do
+            handlers[i].handler(props)
+        end
+    end,
     IER_PickpocketTransfer = function(props)
         L.debug('IER_PickpocketTransfer', props.recordId, props.count, props.planted)
         local handlers = windowManager.ctx.handlers.onPickpocketTransfer
@@ -779,6 +806,17 @@ return {
         end,
         onInit = function()
             windowManager:init()
+        end,
+        -- consumption is a transfer with no destination: the units were used up, nothing moved
+        onConsume = function(item)
+            self:sendEvent('IER_ItemTransfer', {
+                player = self,
+                item = item,
+                recordId = item.recordId,
+                count = 1,
+                via = constants.TRANSFER_VIA.Consume,
+                consumed = true,
+            })
         end,
         onControllerButtonPress = function(id)
             windowManager:onControllerButtonPress(id)

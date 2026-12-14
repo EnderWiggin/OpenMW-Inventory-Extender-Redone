@@ -34,6 +34,7 @@
 ---@field registerRowUseHandler fun(id:string, handler:fun(row:InventoryExtenderRedone.RowData, ctx:InventoryExtenderRedone.Context, role:InventoryExtenderRedone.Role):boolean?) called in reverse registration order until one returns false; handlers of the use/equip action (default: R, c_Activate, InfoBar "Use" button)
 ---@field registerRowPickupHandler fun(id:string, handler:fun(row:InventoryExtenderRedone.RowData, ctx:InventoryExtenderRedone.Context, role:InventoryExtenderRedone.Role):boolean?) called in reverse registration order until one returns false; handlers of the pick-up action (default: left-click)
 ---@field registerRowDropHandler fun(id:string, handler:fun(row:InventoryExtenderRedone.RowData, draggedItem:openmw.Object, ctx:InventoryExtenderRedone.Context, windowType:string):boolean?) called in reverse registration order until one returns false; handlers of the drop action (row clicked while dragging; draggedItem is the dragged object, never nil; false keeps the item dragged)
+---@field registerTransferHandler fun(id:string, handler:InventoryExtenderRedone.TransferHandler) notified after any item transfer lands (move into a container/actor, world drop, take-all, committed barter offer, consumption), including pickpocket moves; runs before the refresh, notification only, reverse registration order
 ---@field registerMode fun(mode:InventoryExtenderRedone.Mode) register a custom mode spec into ctx.modes; a key colliding with a built-in is rejected (use patchMode to change a built-in)
 ---@field unregisterMode fun(key:InventoryExtenderRedone.ModeKey) drop a registered custom mode
 ---@field getMode fun(key:InventoryExtenderRedone.ModeKey):InventoryExtenderRedone.Mode? the spec as registered (built-in or custom), not the merged one
@@ -319,6 +320,7 @@
 ---@field onRowUse InventoryExtenderRedone.RowHandlerEntry[] handlers run by Inventory:onRowUse (use/equip action)
 ---@field onRowPickup InventoryExtenderRedone.RowHandlerEntry[] handlers run by Inventory:onRowPickup (pick-up action)
 ---@field onRowDrop InventoryExtenderRedone.RowDropHandlerEntry[] handlers run by Inventory:onRowDrop (drop the dragged item, before the drag is ended)
+---@field onTransfer InventoryExtenderRedone.TransferHandlerEntry[] notification handlers run by the IER_ItemTransfer event after any transfer lands, pickpocket moves included
 ---@field onPickpocketTransfer InventoryExtenderRedone.PickpocketTransferHandlerEntry[] notification handlers run by the IER_PickpocketTransfer event after a pickpocket move lands
 ---@field disposition InventoryExtenderRedone.DispositionHandlerEntry[] disposition handlers run after the acceptance roll of a committed offer, in reverse registration order
 
@@ -459,6 +461,26 @@
 ---@class InventoryExtenderRedone.PickpocketTransferHandlerEntry
 ---@field id string
 ---@field handler InventoryExtenderRedone.PickpocketTransferHandler
+
+---@class InventoryExtenderRedone.Transfer payload of the IER_ItemTransfer player event, sent after any item transfer lands: a move into a container or actor, a world drop, a take-all, a committed barter offer, or a consumption. Pickpocket moves are included and also fire IER_PickpocketTransfer right after
+---@field player openmw.Object
+---@field source openmw.Object? where the units moved from
+---@field destination openmw.Object? where they landed; absent for a world drop and a consumption
+---@field item openmw.Object the live object the units ended in, after stacking/splitting
+---@field recordId string already lower-cased
+---@field count number units moved
+---@field via InventoryExtenderRedone.TransferVia which path moved the units
+---@field pickpocket InventoryExtenderRedone.Mode.PickpocketPayload? set when the move belonged to a pickpocket session; target is the session NPC
+---@field planted boolean? true = put into the session NPC's pockets, false = taken out of them
+---@field consumed boolean? true when the units were used up rather than moved
+
+---@alias InventoryExtenderRedone.TransferVia 'drag'|'transfer'|'use'|'drop'|'takeAll'|'sold'|'bought'|'consume' which path moved the units; the values are in IER.Constants.TRANSFER_VIA (Drag/Transfer/Use/Drop/TakeAll/Sold/Bought/Consume)
+
+---@alias InventoryExtenderRedone.TransferHandler fun(payload:InventoryExtenderRedone.Transfer)
+
+---@class InventoryExtenderRedone.TransferHandlerEntry
+---@field id string
+---@field handler InventoryExtenderRedone.TransferHandler
 
 ---@class InventoryExtenderRedone.StealChanceOverrideEntry
 ---@field id string

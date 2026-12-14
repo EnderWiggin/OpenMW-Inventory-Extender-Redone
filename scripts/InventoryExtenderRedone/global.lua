@@ -7,6 +7,7 @@ local util = require('openmw.util')
 
 local CellUtils = require('scripts.InventoryExtenderRedone.util.cell')
 
+local constants = require('scripts.InventoryExtenderRedone.util.constants')
 local helpers = require('scripts.InventoryExtenderRedone.util.helpers')
 local L = require('scripts.InventoryExtenderRedone.util.logger').get 'G'
 
@@ -93,6 +94,15 @@ local function teleport(props)
     position = position + offset
 
     obj:teleport(cellOrName, position, options)
+    -- the units left the player into the world: notify the transfer handlers
+    props.player:sendEvent('IER_ItemTransfer', {
+        player = props.player,
+        source = props.source,
+        item = obj,
+        recordId = obj.recordId,
+        count = count,
+        via = constants.TRANSFER_VIA.Drop,
+    })
     props.player:sendEvent('IER_Update')
 end
 
@@ -285,7 +295,8 @@ local function moveInto(props)
     -- an item already sitting in the destination container needs no transfer: moving it
     -- there would replace the stack with a copy and zero the handle the drag and other
     -- mods hold (vanilla's DragAndDrop::drop does the same)
-    if obj.parentContainer ~= destination then
+    local moved = obj.parentContainer ~= destination
+    if moved then
         obj:moveInto(destination)
     end
 
@@ -304,6 +315,27 @@ local function moveInto(props)
         })
     end
 
+    -- which row action moved it, shared by both transfer notifications
+    local via = props.useItem and constants.TRANSFER_VIA.Use
+        or (props.dragStart and constants.TRANSFER_VIA.Drag or constants.TRANSFER_VIA.Transfer)
+
+    -- the move has landed: notify the generic transfer handlers for every move, pickpocket
+    -- moves included; the pickpocket-specific event fires right after for those. A move into
+    -- the container the item already sits in transferred nothing, so it notifies nothing
+    if moved then
+        props.player:sendEvent('IER_ItemTransfer', {
+            player = props.player,
+            source = props.source,
+            destination = destination,
+            item = resultingObj,
+            recordId = recordId,
+            count = moveCount,
+            via = via,
+            pickpocket = props.pickpocket,
+            planted = planted,
+        })
+    end
+
     -- the move has landed: notify the registered pickpocket transfer handlers before the
     -- refresh, so a handler batches its writes and calls IER.update() once itself
     if props.pickpocket and props.pickpocket.target then
@@ -316,7 +348,7 @@ local function moveInto(props)
             recordId = recordId,
             count = moveCount,
             planted = planted,
-            via = props.useItem and 'use' or (props.dragStart and 'drag' or 'transfer'),
+            via = via,
         })
     end
 
@@ -379,6 +411,16 @@ local function moveAll(props)
                     totalCrimeValue = totalCrimeValue + (helpers.getItemValue(item) * fit)
                 end
                 item:moveInto(props.destination)
+                -- one notification per stack that landed, so a ledger can follow each copy
+                props.player:sendEvent('IER_ItemTransfer', {
+                    player = props.player,
+                    source = props.source,
+                    destination = props.destination,
+                    item = item,
+                    recordId = item.recordId,
+                    count = fit,
+                    via = constants.TRANSFER_VIA.TakeAll,
+                })
                 if remaining then
                     remaining = remaining - item.type.record(item).weight * fit
                 end
@@ -697,7 +739,18 @@ local function setItemData(item, data)
 end
 
 local function finalizeBarter(props)
-    local function transferItems(entries, destination, restock)
+    local function transferItems(entries, destination, restock, via, source)
+        local function notify(item, count)
+            props.player:sendEvent('IER_ItemTransfer', {
+                player = props.player,
+                source = source,
+                destination = destination,
+                item = item,
+                recordId = item.recordId,
+                count = count,
+                via = via,
+            })
+        end
         for _, entry in pairs(entries) do
             local remainingCount = entry.count
 
@@ -714,9 +767,11 @@ local function finalizeBarter(props)
                             local newItem = world.createObject(stackItem.recordId, takeCount)
                             setItemData(newItem, stackItem.type.itemData(stackItem))
                             newItem:moveInto(destination)
+                            notify(newItem, takeCount)
                         else
                             local item = takeCount < stackItem.count and stackItem:split(takeCount) or stackItem
                             item:moveInto(destination)
+                            notify(item, takeCount)
                         end
                         remainingCount = remainingCount - takeCount
                     end
@@ -726,9 +781,11 @@ local function finalizeBarter(props)
                         local newItem = world.createObject(entry.item.recordId, entry.count)
                         setItemData(newItem, entry.item.type.itemData(entry.item))
                         newItem:moveInto(destination)
+                        notify(newItem, entry.count)
                     else
                         local item = entry.count < entry.item.count and entry.item:split(entry.count) or entry.item
                         item:moveInto(destination)
+                        notify(item, entry.count)
                     end
                 end
             end
@@ -742,8 +799,8 @@ local function finalizeBarter(props)
     local party = props.party or props.player
     local goldHolder = props.gold or props.player
     L.info('finalizeBarter', merchant and merchant.id, currentBalance)
-    transferItems(barterState.selling, merchant, false)
-    transferItems(barterState.buying, party, true)
+    transferItems(barterState.selling, merchant, false, constants.TRANSFER_VIA.Sold, party)
+    transferItems(barterState.buying, party, true, constants.TRANSFER_VIA.Bought, merchant)
 
     if currentBalance ~= 0 then
         if currentBalance < 0 then
