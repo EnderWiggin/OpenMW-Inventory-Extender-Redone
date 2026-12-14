@@ -1,0 +1,2 @@
+PLAYER: scripts/ier_junk_selling/player.lua
+MENU:   scripts/ier_junk_selling/settings.lua

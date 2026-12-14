@@ -1,0 +1,59 @@
+PageName: Junk Mark & Autosell
+PageDesc: Mark items as junk and sell all marked items to a merchant in one action.
+
+GroupGeneral: General
+GroupGeneralDesc: General mod settings.
+
+SettingEnabled: Enable Mod
+SettingEnabledDesc: Master switch for all Junk Mark & Autosell features.
+
+GroupMark: Mark as Junk
+GroupMarkDesc: Keybinds and protections for marking items as junk.
+
+SettingMarkKey: Toggle Junk Keybind
+SettingMarkKeyDesc: |-
+  Key pressed while hovering an item row to mark it (and every identical item) as junk.
+SettingSellKey: Sell Junk Keybind
+SettingSellKeyDesc: |-
+  Key pressed during barter to queue all marked items into the current offer.
+SettingProtectQuest: Protect Quest Items
+SettingProtectQuestDesc: |-
+  Refuses marking quest items as junk and never sells them.
+  Requires the Quest Item Marker mod.
+
+GroupDisplay: Display
+GroupDisplayDesc: Where the junk mark is shown.
+
+SettingShowTab: Show Junk Tab
+SettingShowTabDesc: Adds a 'Junk' category tab listing only marked items.
+SettingShowBadge: Show Row Badge
+SettingShowBadgeDesc: Shows a junk badge on marked item rows in list and grid views.
+SettingShowTooltip: Show Tooltip Marker
+SettingShowTooltipDesc: |-
+  Shows '* Junk *' in item tooltips.
+
+GroupBarter: Barter & Autosell
+GroupBarterDesc: Selling marked items during barter.
+
+SettingAutoQueue: Auto-Queue on Open
+SettingAutoQueueDesc: Automatically queues marked items into the offer the moment a barter window opens.
+
+SettingPacking: Sell Priority
+SettingPackingDesc: |-
+  Which marked items get queued when the merchant cannot afford all of them:
+  - Smart: high-value items first, then the heaviest clutter fills the remaining gold.
+  - Encumbrance: worst weight-per-gold items first, freeing carry weight.
+  - Gold: mathematically maximizes the gold taken from the merchant's purse.
+Packing_Smart: Smart
+Packing_Weight: Encumbrance
+Packing_Gold: Gold
+
+SettingSmartPrice: Smart Mode Price Threshold
+SettingSmartPriceDesc: In Smart priority, items whose unit sell value is at least this are queued before the weight dump.
+SettingSmartPercent: Smart Mode Vendor Gold %
+SettingSmartPercentDesc: In Smart priority, items worth at least this percentage of the merchant's gold are queued before the weight dump.
+
+Category_Junk: Junk
+Badge_Junk: "* Junk *"
+Button_SellJunk: Sell Junk
+Msg_QuestProtected: Cannot mark quest item as junk.
