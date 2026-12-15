@@ -1,3 +1,10 @@
+1.3.0 (2026-12-15)
+- API: bumped version to 5
+- API: added `registerTransferHandler`
+- API: added `registerDispositionHandler`
+- API: made stolen, favorite and restocking badges be shown from row data, instead of hardcoded logic
+- added `Barter disposition changes are permanent` setting (on by default)
+
 1.2.5 (2026-12-10)
 - added interop with Boost Held Light mod - fixes several issues with unequipping lights when that mod is installed
 

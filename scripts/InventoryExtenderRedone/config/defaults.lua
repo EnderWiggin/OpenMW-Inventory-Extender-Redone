@@ -8,8 +8,8 @@ end
 local M = {
     PageKey = MOD,
     L10N = 'InventoryExtenderRedone',
-    Version = '1.2.5',
-    API = 4,
+    Version = '1.3.0',
+    API = 5,
     -- window ids and UIToolkit:WindowData keys must keep the pre-rename spelling (save identity)
     WindowIdPrefix = 'InventoryExtender:',
     -- window roles, in ui/roles.lua registration order
