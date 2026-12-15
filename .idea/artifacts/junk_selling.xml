@@ -1,0 +1,12 @@
+<component name="ArtifactManager">
+  <artifact name="junk selling">
+    <output-path>$PROJECT_DIR$/artifacts/</output-path>
+    <root id="root">
+      <element id="archive" name="ier_junk_selling.zip">
+        <element id="directory" name="ier_junk_selling">
+          <element id="dir-copy" path="$PROJECT_DIR$/extra/junk_selling" />
+        </element>
+      </element>
+    </root>
+  </artifact>
+</component>
